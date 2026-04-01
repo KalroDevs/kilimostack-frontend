@@ -75,9 +75,9 @@ function App() {
   const handleLogin = (userInfo) => {
     setIsLoggedIn(true);
     setUserData(userInfo || {
-      name: 'John Mwangi',
-      email: 'john.mwangi@example.com',
-      farmerId: 'KE-001-2345-6789',
+      name: 'Mary Wambui',
+      email: 'marywambui@gmail.com',
+      farmerId: 'KEN-045-2345-6789',
       phone: '+254 712 345 678'
     });
     modal.closeModal();
