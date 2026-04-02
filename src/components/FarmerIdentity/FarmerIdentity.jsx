@@ -2,11 +2,11 @@ import React from 'react';
 
 const FarmerIdentity = () => {
   const farmerInfo = {
-    name: 'Kevin Kiambe',
+    name: 'John Doe',
     farmerId: 'KEN-045-93838393',
-    nationalId: '27457112',
+    nationalId: '97457112',
     phone: '+254 712 345 678',
-    email: 'kevinkiambe@gmail.com',
+    email: 'johndoe@gmail.com',
     county: 'Kiambu',
     subCounty: 'Githunguri',
     village: 'Githunguri',
