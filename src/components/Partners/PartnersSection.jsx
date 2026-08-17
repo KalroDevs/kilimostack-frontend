@@ -10,7 +10,7 @@ const PartnersSection = () => {
   return (
     <div className="partners-section">
       <div style={{ textAlign: "center" }}>
-       <i class="fa-regular fa-handshake"></i>
+       <i className="fa-regular fa-handshake"></i>
         <h2 style={{ marginTop: "8px", fontWeight: 700 }}>Trusted by ecosystem partners</h2>
         <p>Collaborating to build Kenya's digital agriculture infrastructure</p>
       </div>
