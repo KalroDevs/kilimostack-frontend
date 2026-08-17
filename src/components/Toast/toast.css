@@ -1,0 +1,42 @@
+.toast-stack {
+    position: fixed;
+    z-index: 3000;
+    right: 20px;
+    top: 20px;
+    display: grid;
+    gap: 10px;
+    max-width: min(400px, calc(100vw - 40px))
+}
+
+.toast {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 13px 16px;
+    border-radius: 12px;
+    color: #fff;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .18);
+    font-size: .9rem
+}
+
+.toast-success {
+    background: #24743b
+}
+
+.toast-error {
+    background: #b43b35
+}
+
+.toast-info {
+    background: #276b9e
+}
+
+.toast button {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 1.35rem;
+    cursor: pointer;
+    line-height: 1
+}
