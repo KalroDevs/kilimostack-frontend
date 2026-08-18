@@ -1,80 +1,83 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { api } from '../../lib/api';
+import { useToast } from '../Toast/ToastProvider';
 
 const FarmerIdentity = () => {
-  const farmerInfo = {
-    name: 'John Doe',
-    farmerId: 'KEN-045-93838393',
-    nationalId: '97457112',
-    phone: '+254 712 345 678',
-    email: 'johndoe@gmail.com',
-    county: 'Kiambu',
-    subCounty: 'Githunguri',
-    village: 'Githunguri',
-    landSize: '4.5 acres',
-    registrationDate: '2024-01-15',
-    verificationStatus: 'Verified'
+
+  const { notify } = useToast();
+
+  const empty = {
+    full_name: '',
+    email: '',
+    land_size: '',
+    farmer_id: '',
+    county: '', registration_date: '',
+    national_id: '', sub_county: '',
+    verification_status: 'pending',
+    phone_number: '',
+    village: ''
+  };
+
+  const [form, setForm] = useState(empty);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api('/farmer/profile/').then(setForm).catch((error) => {
+      if (!error.message.includes('Create your farmer identity'))
+        notify(error.message, 'error');
+    }).finally(() => setLoading(false));
+  },
+    [notify]);
+
+  const set = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+
+  const save = async (event) => {
+    event.preventDefault();
+    if (!form.full_name || !form.email || !form.farmer_id || !form.national_id || !form.county || !form.registration_date || !form.phone_number || !form.village)
+      return notify('Please complete all required fields.', 'error'); setSaving(true);
+    try {
+      const result = await api('/farmer/profile/',
+        { method: 'POST', body: JSON.stringify(form) });
+      setForm(result); notify('Farmer identity saved successfully.');
+    }
+    catch
+    (error) { notify(error.message, 'error'); } finally { setSaving(false); }
   };
 
   return (
     <div className="farmer-identity">
       <div className="identity-header">
         <h2><i className="fas fa-id-card"></i> My Digital Identity</h2>
-        <button className="edit-profile-btn">Edit Profile</button>
+        <button className="edit-profile-btn" form="identity-form" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
       </div>
 
-      <div className="identity-card">
+      {loading ? <p>Loading farmer identity…</p> : <form id="identity-form" className="identity-card" onSubmit={save}>
         <div className="identity-photo">
           <i className="fas fa-user-circle"></i>
         </div>
         <div className="identity-details">
-          <div className="details-grid">
-            <div className="detail-item">
-              <label>Full Name</label>
-              <p>{farmerInfo.name}</p>
-            </div>
-            <div className="detail-item">
-              <label>Farmer ID</label>
-              <p>{farmerInfo.farmerId}</p>
-            </div>
-            <div className="detail-item">
-              <label>National ID</label>
-              <p>{farmerInfo.nationalId}</p>
-            </div>
-            <div className="detail-item">
-              <label>Phone Number</label>
-              <p>{farmerInfo.phone}</p>
-            </div>
-            <div className="detail-item">
-              <label>Email</label>
-              <p>{farmerInfo.email}</p>
-            </div>
-            <div className="detail-item">
-              <label>County</label>
-              <p>{farmerInfo.county}</p>
-            </div>
-            <div className="detail-item">
-              <label>Sub-County</label>
-              <p>{farmerInfo.subCounty}</p>
-            </div>
-            <div className="detail-item">
-              <label>Village</label>
-              <p>{farmerInfo.village}</p>
-            </div>
-            <div className="detail-item">
-              <label>Land Size</label>
-              <p>{farmerInfo.landSize}</p>
-            </div>
-            <div className="detail-item">
-              <label>Registration Date</label>
-              <p>{farmerInfo.registrationDate}</p>
-            </div>
+          <div className="details-grid">{[['full_name', 'Full Name', 'text'],
+          ['email', 'Email', 'email'],
+          ['land_size', 'Land Size (acres)', 'number'],
+          ['farmer_id', 'Farmer ID', 'text'],
+          ['county', 'County', 'text'],
+          ['registration_date', 'Registration Date', 'date'],
+          ['national_id', 'National ID', 'text'],
+          ['sub_county', 'Sub County', 'text'],
+          ['phone_number', 'Phone Number', 'tel'],
+          ['village', 'Village', 'text']].map(([name, label, type]) =>
+
+            <div className="detail-item" key={name}><label>{label}</label>
+              <input name={name} type={type} min={name === 'land_size' ? '0.01' : undefined}
+                step={name === 'land_size' ? '0.01' : undefined} value={form[name] ?? ''} onChange={set} required /></div>)}
             <div className="detail-item">
               <label>Verification Status</label>
-              <p className="verified-status">{farmerInfo.verificationStatus}</p>
+              <p className="verified-status">{form.verification_status}</p>
             </div>
           </div>
         </div>
-      </div>
+      </form>}
 
       <div className="qr-code-section">
         <h3>Digital Farmer QR Code</h3>
@@ -156,6 +159,7 @@ const FarmerIdentity = () => {
           font-weight: 500;
           color: #1a2e17;
         }
+        .detail-item input { width:100%; box-sizing:border-box; border:1px solid #d4e4ca; border-radius:10px; padding:10px; font:inherit; color:#1a2e17; }
 
         .verified-status {
           color: #2b6e3c;

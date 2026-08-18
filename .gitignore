@@ -10,6 +10,9 @@
 
 # production
 /build
+/dist
+backend/db.sqlite3
+backend/.env
 
 # misc
 .DS_Store

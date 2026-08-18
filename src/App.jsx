@@ -21,8 +21,11 @@ import AuthModal from './components/Modal/AuthModal';
 import ProtectedRoute from './components/Auth/ProtectedRoute';
 import useModal from './hooks/useModal';
 import NotFound from './components/NotFound/NotFound';
+import { api, tokenStore } from './lib/api';
+import { useToast } from './components/Toast/ToastProvider';
 
 function App() {
+  const { notify } = useToast();
   // State management
   const [farmerCount, setFarmerCount] = useState(2870); // in thousands
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -35,21 +38,8 @@ function App() {
   
   // Check for existing session on mount
   useEffect(() => {
-    const savedSession = localStorage.getItem('kilimoStackSession');
-    if (savedSession) {
-      try {
-        const session = JSON.parse(savedSession);
-        if (session.isLoggedIn && session.expiry > Date.now()) {
-          setIsLoggedIn(true);
-          setUserData(session.userData);
-        } else {
-          localStorage.removeItem('kilimoStackSession');
-        }
-      } catch (error) {
-        console.error('Error parsing session:', error);
-        localStorage.removeItem('kilimoStackSession');
-      }
-    }
+    if (!tokenStore.getAccess()) return;
+    api('/auth/me/').then((user) => { setIsLoggedIn(true); setUserData(user); }).catch(() => tokenStore.clear());
   }, []);
   
   // Save session to localStorage when login state changes
@@ -74,12 +64,7 @@ function App() {
   // Handle login
   const handleLogin = (userInfo) => {
     setIsLoggedIn(true);
-    setUserData(userInfo || {
-      name: 'Mary Wambui',
-      email: 'marywambui@gmail.com',
-      farmerId: 'KEN-045-2345-6789',
-      phone: '+254 712 345 678'
-    });
+    setUserData(userInfo);
     modal.closeModal();
   };
   
@@ -87,8 +72,9 @@ function App() {
   const handleLogout = () => {
     setIsLoggedIn(false);
     setUserData(null);
+    tokenStore.clear();
     navigate('/');
-    alert('Logged out successfully. Come back soon!');
+    notify('Logged out successfully.');
   };
   
   // Handle growth simulation

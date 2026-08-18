@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import MyCrops from './MyCrops';
-import MyLivestock from './MyLivestock';
+import MyCrops from './MyCropsApi';
+import MyLivestock from './MyLivestockApi';
 import CropCalendar from './CropCalendar';
 import LivestockTool from './LivestockTool';
 import RecentAdvisories from './RecentAdvisories';
