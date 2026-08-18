@@ -3,12 +3,47 @@ import { api } from '../../lib/api';
 import { useToast } from '../Toast/ToastProvider';
 
 const FarmerIdentity = () => {
+
   const { notify } = useToast();
-  const empty = { full_name: '', email: '', land_size: '', farmer_id: '', county: '', registration_date: '', national_id: '', sub_county: '', verification_status: 'pending', phone_number: '', village: '' };
-  const [form, setForm] = useState(empty); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false);
-  useEffect(() => { api('/farmer/profile/').then(setForm).catch((error) => { if (!error.message.includes('Create your farmer identity')) notify(error.message, 'error'); }).finally(() => setLoading(false)); }, [notify]);
+
+  const empty = {
+    full_name: '',
+    email: '',
+    land_size: '',
+    farmer_id: '',
+    county: '', registration_date: '',
+    national_id: '', sub_county: '',
+    verification_status: 'pending',
+    phone_number: '',
+    village: ''
+  };
+
+  const [form, setForm] = useState(empty);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api('/farmer/profile/').then(setForm).catch((error) => {
+      if (!error.message.includes('Create your farmer identity'))
+        notify(error.message, 'error');
+    }).finally(() => setLoading(false));
+  },
+    [notify]);
+
   const set = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
-  const save = async (event) => { event.preventDefault(); if (!form.full_name || !form.email || !form.farmer_id || !form.national_id || !form.county || !form.registration_date || !form.phone_number || !form.village) return notify('Please complete all required fields.', 'error'); setSaving(true); try { const result = await api('/farmer/profile/', { method: 'POST', body: JSON.stringify(form) }); setForm(result); notify('Farmer identity saved successfully.'); } catch (error) { notify(error.message, 'error'); } finally { setSaving(false); } };
+
+  const save = async (event) => {
+    event.preventDefault();
+    if (!form.full_name || !form.email || !form.farmer_id || !form.national_id || !form.county || !form.registration_date || !form.phone_number || !form.village)
+      return notify('Please complete all required fields.', 'error'); setSaving(true);
+    try {
+      const result = await api('/farmer/profile/',
+        { method: 'POST', body: JSON.stringify(form) });
+      setForm(result); notify('Farmer identity saved successfully.');
+    }
+    catch
+    (error) { notify(error.message, 'error'); } finally { setSaving(false); }
+  };
 
   return (
     <div className="farmer-identity">
@@ -22,7 +57,25 @@ const FarmerIdentity = () => {
           <i className="fas fa-user-circle"></i>
         </div>
         <div className="identity-details">
-          <div className="details-grid">{[['full_name', 'Full Name', 'text'], ['email', 'Email', 'email'], ['land_size', 'Land Size (acres)', 'number'], ['farmer_id', 'Farmer ID', 'text'], ['county', 'County', 'text'], ['registration_date', 'Registration Date', 'date'], ['national_id', 'National ID', 'text'], ['sub_county', 'Sub County', 'text'], ['phone_number', 'Phone Number', 'tel'], ['village', 'Village', 'text']].map(([name, label, type]) => <div className="detail-item" key={name}><label>{label}</label><input name={name} type={type} min={name === 'land_size' ? '0.01' : undefined} step={name === 'land_size' ? '0.01' : undefined} value={form[name] ?? ''} onChange={set} required /></div>)}<div className="detail-item"><label>Verification Status</label><p className="verified-status">{form.verification_status}</p></div></div>
+          <div className="details-grid">{[['full_name', 'Full Name', 'text'],
+          ['email', 'Email', 'email'],
+          ['land_size', 'Land Size (acres)', 'number'],
+          ['farmer_id', 'Farmer ID', 'text'],
+          ['county', 'County', 'text'],
+          ['registration_date', 'Registration Date', 'date'],
+          ['national_id', 'National ID', 'text'],
+          ['sub_county', 'Sub County', 'text'],
+          ['phone_number', 'Phone Number', 'tel'],
+          ['village', 'Village', 'text']].map(([name, label, type]) =>
+
+            <div className="detail-item" key={name}><label>{label}</label>
+              <input name={name} type={type} min={name === 'land_size' ? '0.01' : undefined}
+                step={name === 'land_size' ? '0.01' : undefined} value={form[name] ?? ''} onChange={set} required /></div>)}
+            <div className="detail-item">
+              <label>Verification Status</label>
+              <p className="verified-status">{form.verification_status}</p>
+            </div>
+          </div>
         </div>
       </form>}
 
