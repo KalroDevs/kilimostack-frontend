@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { api, tokenStore } from '../../lib/api';
+import { useToast } from '../Toast/ToastProvider';
 
 const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) => {
   const [mode, setMode] = useState(initialMode);
@@ -14,8 +16,9 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
-  
+
   const navigate = useNavigate();
+  const { notify } = useToast();
 
   useEffect(() => {
     setMode(initialMode);
@@ -75,9 +78,17 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
 
   const handleLogin = async () => {
     if (!validateLogin()) return;
-    
     setLoading(true);
-    
+    try {
+      const tokens = await api('/auth/login/', { method: 'POST', body: JSON.stringify({ username: loginEmail, password: loginPassword }) });
+      tokenStore.set(tokens);
+      const userData = await api('/auth/me/');
+      onLoginSuccess(userData);
+      notify(`Welcome back, ${userData.name}.`);
+      onClose(); navigate('/farmer/dashboard');
+    } catch (error) { notify(error.message, 'error'); } finally { setLoading(false); }
+    return;
+
     // Simulate API call
     setTimeout(() => {
       // Create user data object
@@ -89,8 +100,8 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
         loginTime: new Date().toISOString(),
         rememberMe: rememberMe
       };
-      
-      alert(`✅ Welcome back ${loginEmail}! You've accessed the KilimoSTACK Partner Dashboard.`);
+
+      notify(`Welcome back, ${loginEmail}.`);
       onLoginSuccess(userData);
       setLoading(false);
       onClose();
@@ -100,9 +111,25 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
 
   const handleRegister = async () => {
     if (!validateRegister()) return;
-    
     setLoading(true);
-    
+    try {
+      const result = await api('/auth/register/',
+        {
+          method: 'POST',
+          body: JSON.stringify
+            ({
+              name: orgName,
+              email: regEmail,
+              password: regPassword
+            })
+        });
+      tokenStore.set(result);
+      onLoginSuccess(result.user);
+      notify('Registration successful. Complete your farmer identity to start managing records.');
+      onClose(); navigate('/farmer/dashboard');
+    } catch (error) { notify(error.message, 'error'); } finally { setLoading(false); }
+    return;
+
     // Simulate API call
     setTimeout(() => {
       const userData = {
@@ -114,8 +141,8 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
         registrationDate: new Date().toISOString(),
         organizationName: orgName
       };
-      
-      alert(`🎉 Registration request submitted for ${orgName} (${orgType}). KALRO will verify your partnership within 2-3 business days. Welcome to KilimoSTACK ecosystem!`);
+
+      notify(`Registration submitted for ${orgName}.`);
       onLoginSuccess(userData);
       setLoading(false);
       onClose();
@@ -136,17 +163,17 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
   };
 
   return (
-    <div 
-      className="modal" 
-      onClick={handleOverlayClick} 
-      style={{ 
-        animation: animation === 'fade-in' ? 'fadeIn 0.3s ease' : 
-                   animation === 'fade-out' ? 'fadeOut 0.3s ease' : 'none'
+    <div
+      className="modal"
+      onClick={handleOverlayClick}
+      style={{
+        animation: animation === 'fade-in' ? 'fadeIn 0.3s ease' :
+          animation === 'fade-out' ? 'fadeOut 0.3s ease' : 'none'
       }}
     >
       <div className="modal-content">
         <span className="modal-close" onClick={!loading ? onClose : undefined}>&times;</span>
-        
+
         {mode === 'login' ? (
           <div id="loginForm">
             <h2>
@@ -156,11 +183,11 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
             <p style={{ color: "#5e7254", marginBottom: "20px" }}>
               Access KilimoSTACK ecosystem for Farmers, Counties Agri-Techs, Banks, SACCOs, FPOs, Processors & more
             </p>
-            
+
             <div className="form-group">
               <label>Email *</label>
-              <input 
-                type="email" 
+              <input
+                type="email"
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
                 placeholder="partner@agritech.co.ke"
@@ -171,11 +198,11 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
               />
               {errors.loginEmail && <span className="error-message">{errors.loginEmail}</span>}
             </div>
-            
+
             <div className="form-group">
               <label>Password *</label>
               <div className="password-input-wrapper">
-                <input 
+                <input
                   type={showPassword ? "text" : "password"}
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
@@ -184,7 +211,7 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
                   onKeyPress={(e) => handleKeyPress(e, handleLogin)}
                   className={errors.loginPassword ? 'error' : ''}
                 />
-                <button 
+                <button
                   type="button"
                   className="toggle-password"
                   onClick={() => setShowPassword(!showPassword)}
@@ -194,11 +221,11 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
               </div>
               {errors.loginPassword && <span className="error-message">{errors.loginPassword}</span>}
             </div>
-            
+
             <div className="form-group checkbox-group">
               <label className="checkbox-label">
-                <input 
-                  type="checkbox" 
+                <input
+                  type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
                   disabled={loading}
@@ -207,14 +234,14 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
               </label>
               <a href="#" className="forgot-password" onClick={(e) => {
                 e.preventDefault();
-                alert('Password reset link will be sent to your email.');
+                notify('Password reset is not available yet. Please contact support.', 'info');
               }}>
                 Forgot Password?
               </a>
             </div>
-            
-            <button 
-              className="submit-btn" 
+
+            <button
+              className="submit-btn"
               onClick={handleLogin}
               disabled={loading}
             >
@@ -224,7 +251,7 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
                 <><i className="fas fa-sign-in-alt"></i> Login</>
               )}
             </button>
-            
+
             <div className="toggle-auth">
               Don't have an account?{' '}
               <a onClick={() => !loading && setMode('register')}>
@@ -241,7 +268,7 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
             <p style={{ color: "#5e7254", marginBottom: "16px" }}>
               Join KilimoSTACK ecosystem as:
             </p>
-            
+
             <div className="partner-types">
               <span className="partner-badge">Agri-Tech</span>
               <span className="partner-badge">Bank/Financial</span>
@@ -252,12 +279,12 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
               <span className="partner-badge">Marketer</span>
               <span className="partner-badge">Processor</span>
             </div>
-            
+
             <div className="form-group">
               <label>Organization Type *</label>
-              <select 
-                value={orgType} 
-                onChange={(e) => setOrgType(e.target.value)} 
+              <select
+                value={orgType}
+                onChange={(e) => setOrgType(e.target.value)}
                 disabled={loading}
               >
                 <option>Agri-Tech / Digital Solutions</option>
@@ -270,11 +297,11 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
                 <option>Processor / Manufacturer</option>
               </select>
             </div>
-            
+
             <div className="form-group">
               <label>Organization Name *</label>
-              <input 
-                type="text" 
+              <input
+                type="text"
                 value={orgName}
                 onChange={(e) => setOrgName(e.target.value)}
                 placeholder="e.g., Kilimo Finance Ltd"
@@ -283,11 +310,11 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
               />
               {errors.orgName && <span className="error-message">{errors.orgName}</span>}
             </div>
-            
+
             <div className="form-group">
               <label>Business Email *</label>
-              <input 
-                type="email" 
+              <input
+                type="email"
                 value={regEmail}
                 onChange={(e) => setRegEmail(e.target.value)}
                 placeholder="contact@organization.com"
@@ -296,11 +323,11 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
               />
               {errors.regEmail && <span className="error-message">{errors.regEmail}</span>}
             </div>
-            
+
             <div className="form-group">
               <label>Phone Number *</label>
-              <input 
-                type="tel" 
+              <input
+                type="tel"
                 value={regPhone}
                 onChange={(e) => setRegPhone(e.target.value)}
                 placeholder="+254 XXX XXX"
@@ -309,11 +336,11 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
               />
               {errors.regPhone && <span className="error-message">{errors.regPhone}</span>}
             </div>
-            
+
             <div className="form-group">
               <label>Password *</label>
               <div className="password-input-wrapper">
-                <input 
+                <input
                   type={showPassword ? "text" : "password"}
                   value={regPassword}
                   onChange={(e) => setRegPassword(e.target.value)}
@@ -321,7 +348,7 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
                   disabled={loading}
                   className={errors.regPassword ? 'error' : ''}
                 />
-                <button 
+                <button
                   type="button"
                   className="toggle-password"
                   onClick={() => setShowPassword(!showPassword)}
@@ -334,20 +361,20 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
                 Password must be at least 6 characters
               </small>
             </div>
-            
+
             <div className="form-group checkbox-group">
               <label className="checkbox-label">
-                <input 
-                  type="checkbox" 
+                <input
+                  type="checkbox"
                   defaultChecked
                   disabled={loading}
                 />
                 <span>I agree to the <a href="#" onClick={(e) => e.preventDefault()}>Terms of Service</a> and <a href="#" onClick={(e) => e.preventDefault()}>Privacy Policy</a></span>
               </label>
             </div>
-            
-            <button 
-              className="submit-btn" 
+
+            <button
+              className="submit-btn"
               onClick={handleRegister}
               disabled={loading}
             >
@@ -357,7 +384,7 @@ const AuthModal = ({ isOpen, onClose, initialMode, onLoginSuccess, animation }) 
                 <><i className="fas fa-check-circle"></i> Register & Verify</>
               )}
             </button>
-            
+
             <div className="toggle-auth">
               Already registered?{' '}
               <a onClick={() => !loading && setMode('login')}>
